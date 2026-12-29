@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // TechLog — Field Repair Tracker PWA
+    //
+    // Collection: users/{uid}/techlog_jobs/{jobId}
+    // Access: Strictly private to the authenticated owner (request.auth.uid == uid).
+    //         Contains customer PII (name, phone, address) and financial records.
+    //         Parent document users/{uid} is not required and is denied by default.
+    //
+    // Fields (all optional for backward/future compatibility, strictly typed if present):
+    //   - id:        string (optional, max 128 chars; immutable once set)
+    //   - date:      string (optional, empty or YYYY-MM-DD, max 32 chars)
+    //   - time:      string (optional, max 16 chars, e.g. "10:00" or "")
+    //   - customer:  string (optional, max 200 chars)
+    //   - phone:     string (optional, max 50 chars)
+    //   - address:   string (optional, max 500 chars)
+    //   - service:   string (optional, max 500 chars)
+    //   - amount:    number (optional, int or float, 0 <= amount <= 10000000)
+    //   - payment:   string (optional, max 50 chars, e.g. "DuitNow / QR", "Cash")
+    //   - status:    string (optional, enum: "scheduled" | "done")
+    //   - notes:     string (optional, max 2000 chars)
+    //   - photo:     string (optional, empty, data:image/* data URL, or https:// URL; max 900000 chars)
+    //   - updatedAt: timestamp | string (max 64 chars) | number (>= 0) (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path {uid}
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Validate that the document contains only allowed fields (prevents schema pollution)
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    // Validate an optional string field with a maximum length (allows empty string)
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate an optional date string (empty or YYYY-MM-DD)
+    function isOptionalDateString(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+          data[field].size() <= 32 &&
+          (data[field] == '' || data[field].matches('^\\d{4}-\\d{2}-\\d{2}$')));
+    }
+
+    // Validate an optional non-negative number (accepts both int and float)
+    function isOptionalAmount(data, field) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= 0 && data[field] <= 10000000);
+    }
+
+    // Validate an optional job status enum
+    function isOptionalStatus(data, field) {
+      return !(field in data) ||
+        (data[field] is string && data[field] in ['scheduled', 'done']);
+    }
+
+    // Validate an optional proof photo (base64 data URL or https URL, capped below 1MB)
+    function isOptionalPhoto(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+          data[field].size() <= 900000 &&
+          (data[field] == '' ||
+            data[field].matches('^data:image/.*') ||
+            data[field].matches('^https://.*')));
+    }
+
+    // Validate an optional updatedAt field (Firestore timestamp, ISO string, or epoch number)
+    function isOptionalUpdatedAt(data, field) {
+      return !(field in data) ||
+        data[field] is timestamp ||
+        (data[field] is string && data[field].size() <= 64) ||
+        (data[field] is number && data[field] >= 0);
+    }
+
+    // Keep id immutable once it has been set on a document
+    function idUnchangedOnUpdate() {
+      return !('id' in resource.data) ||
+        !('id' in request.resource.data) ||
+        request.resource.data.id == resource.data.id;
+    }
+
+    // ===============================================================
+    // Domain Validator (called on BOTH create and update)
+    // ===============================================================
+
+    function isValidTechLogJob(data) {
+      let allowedFields = [
+        'id',
+        'date',
+        'time',
+        'customer',
+        'phone',
+        'address',
+        'service',
+        'amount',
+        'payment',
+        'status',
+        'notes',
+        'photo',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        isOptionalString(data, 'id', 128) &&
+        isOptionalDateString(data, 'date') &&
+        isOptionalString(data, 'time', 16) &&
+        isOptionalString(data, 'customer', 200) &&
+        isOptionalString(data, 'phone', 50) &&
+        isOptionalString(data, 'address', 500) &&
+        isOptionalString(data, 'service', 500) &&
+        isOptionalAmount(data, 'amount') &&
+        isOptionalString(data, 'payment', 50) &&
+        isOptionalStatus(data, 'status') &&
+        isOptionalString(data, 'notes', 2000) &&
+        isOptionalPhoto(data, 'photo') &&
+        isOptionalUpdatedAt(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Per-technician private repair job records
+    match /users/{uid}/techlog_jobs/{jobId} {
+      // Only the signed-in owner can read their own jobs (protects customer PII & financials)
+      allow read: if isOwner(uid);
+
+      // Owner can create a job only if it passes full schema, type, and size validation
+      allow create: if isOwner(uid) &&
+        isValidTechLogJob(request.resource.data);
+
+      // Owner can update a job only if it remains valid and does not mutate an existing id
+      allow update: if isOwner(uid) &&
+        isValidTechLogJob(request.resource.data) &&
+        idUnchangedOnUpdate();
+
+      // Only the signed-in owner can delete their own jobs
+      allow delete: if isOwner(uid);
+    }
+
+    // Default deny: block all reads and writes to every other path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

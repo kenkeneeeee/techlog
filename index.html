@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TechLog — Field Repair Tracker</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TechLog" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="bg-blue-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-700 flex items-center justify-center font-bold text-lg shadow-inner">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-base leading-tight">TechLog</h1>
+            <span id="headerSyncBadge" class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none">Local</span>
+          </div>
+          <p class="text-[11px] text-blue-200 leading-tight" id="headerSubtitle">Offline-Ready Service Tracker</p>
+        </div>
+      </div>
+        <div class="flex items-center gap-2">
+          <div id="cloudAuthWrap" class="hidden items-center gap-1.5">
+            <button id="btnCloudSignIn" onclick="signInWithGoogle()" class="bg-blue-800 hover:bg-blue-700 border border-blue-600 text-white text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
+              Cloud Sign-In
+            </button>
+            <button id="btnCloudSignOut" onclick="signOutCloud()" class="hidden bg-blue-800 hover:bg-blue-700 border border-blue-600 text-blue-100 text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
+              Sign Out
+            </button>
+          </div>
+          <button onclick="openJobModal()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Log Job
+          </button>
+        </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+    <!-- TAB 1: CALENDAR -->
+    <section id="tab-calendar" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="changeMonth(-1)" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <h2 id="calendarMonthLabel" class="font-bold text-base text-slate-800"></h2>
+          <button onclick="changeMonth(1)" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+        <div class="flex items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Scheduled</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Completed</span>
+        </div>
+      </div>
+
+      <!-- Selected Day Panel -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-sm text-slate-800" id="selectedDayTitle">Selected Day</h3>
+            <p class="text-xs text-slate-500" id="selectedDaySummary"></p>
+          </div>
+          <button onclick="openJobModal(null, selectedDateStr)" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg">
+            + Add on this day
+          </button>
+        </div>
+        <div id="dayJobsList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALL JOBS -->
+    <section id="tab-jobs" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col sm:flex-row gap-2">
+        <input id="searchInput" oninput="renderJobsList()" type="text" placeholder="Search customer, address, service..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="flex gap-2">
+          <select id="statusFilter" onchange="renderJobsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
+            <option value="all">All Status</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="done">Completed</option>
+          </select>
+          <select id="monthFilter" onchange="renderJobsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
+            <option value="all">All Months</option>
+          </select>
+        </div>
+      </div>
+      <div id="allJobsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: FY ACCOUNTING -->
+    <section id="tab-accounting" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-sm text-slate-800">Financial Year Summary</h2>
+          <p class="text-xs text-slate-500">Export clean CSV for year-end accounting</p>
+        </div>
+        <select id="fyYearSelect" onchange="renderAccounting()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-700"></select>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500">Completed Revenue</p>
+          <p id="kpiRevenue" class="text-lg font-bold text-emerald-600 mt-0.5">RM 0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500">Jobs Done</p>
+          <p id="kpiDone" class="text-lg font-bold text-slate-800 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500">Scheduled Value</p>
+          <p id="kpiScheduled" class="text-lg font-bold text-blue-600 mt-0.5">RM 0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500">Avg / Job</p>
+          <p id="kpiAvg" class="text-lg font-bold text-slate-800 mt-0.5">RM 0.00</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <h3 class="font-bold text-sm text-slate-800 mb-3">Monthly Revenue (Completed Jobs)</h3>
+        <div class="h-52">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <h3 class="font-bold text-sm text-slate-800 mb-2.5">Payment Method Breakdown</h3>
+        <div id="paymentBreakdown" class="space-y-2 text-sm"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-sm text-slate-800">FY-End Export & Backup</h3>
+          <span id="syncModeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Local Storage</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Export CSV (Excel)</button>
+          <button onclick="exportJSON()" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Backup JSON</button>
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl text-center cursor-pointer transition">
+            Restore JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-500">New user? Wipe the 5 demo jobs and start fresh.</p>
+          <button type="button" onclick="clearSampleData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs py-2 px-3 rounded-xl transition">
+            Clear Sample Data
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 safe-bottom">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 text-xs font-semibold">
+      <button onclick="switchTab('calendar')" id="nav-calendar" class="py-2.5 flex flex-col items-center gap-0.5 text-blue-900">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Calendar
+      </button>
+      <button onclick="switchTab('jobs')" id="nav-jobs" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+        All Jobs
+      </button>
+      <button onclick="switchTab('accounting')" id="nav-accounting" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 4 5-6"/></svg>
+        FY Accounts
+      </button>
+    </div>
+  </nav>
+
+  <!-- Quick Log / Edit Modal -->
+  <div id="jobModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between z-10">
+        <h3 id="modalTitle" class="font-bold text-base text-slate-800">Record Service</h3>
+        <button onclick="closeJobModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="jobForm" onsubmit="saveJob(event)" class="p-4 space-y-3.5 text-sm">
+        <input type="hidden" id="jobId" />
+
+        <!-- Status Toggle -->
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <button type="button" id="btnStatusScheduled" onclick="setFormStatus('scheduled')" class="py-2 rounded-lg text-xs font-bold transition">Scheduled</button>
+          <button type="button" id="btnStatusDone" onclick="setFormStatus('done')" class="py-2 rounded-lg text-xs font-bold transition">Completed (Done)</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Date *</label>
+            <input id="jobDate" type="date" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Time</label>
+            <input id="jobTime" type="time" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Customer Name *</label>
+            <input id="jobCustomer" type="text" required placeholder="e.g. Mr. Tan" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Phone</label>
+            <input id="jobPhone" type="tel" placeholder="012-3456789" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">House Address / Location *</label>
+          <input id="jobAddress" type="text" required placeholder="Street, Taman, Area (for Maps link)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Service Type *</label>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" onclick="pickService('Aircond')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Aircond</button>
+            <button type="button" onclick="pickService('Plumbing')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Plumbing</button>
+            <button type="button" onclick="pickService('Electrical')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Electrical</button>
+            <button type="button" onclick="pickService('Wiring')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Wiring</button>
+            <button type="button" onclick="pickService('Servicing')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Servicing</button>
+          </div>
+          <input id="jobService" type="text" required placeholder="Describe repair / parts replaced" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (RM) *</label>
+            <input id="jobAmount" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Payment Method</label>
+            <select id="jobPayment" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="DuitNow / QR">DuitNow / QR</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Proof Photo (Receipt / Completed Work)</label>
+          <div class="flex items-center gap-3">
+            <label class="flex-1 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl py-3 px-3 text-center text-xs font-semibold text-slate-600 cursor-pointer transition">
+              Take Photo / Upload
+              <input id="jobPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+            <div id="photoPreviewWrap" class="hidden relative">
+              <img id="photoPreview" class="w-16 h-16 object-cover rounded-xl border border-slate-200" />
+              <button type="button" onclick="clearPhoto()" class="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full w-5 h-5 text-xs font-bold flex items-center justify-center">×</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Notes</label>
+          <textarea id="jobNotes" rows="2" placeholder="Optional warranty / follow-up notes" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow transition">
+          Save Service Record
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Photo Viewer Modal -->
+  <div id="photoModal" onclick="this.classList.add('hidden');this.classList.remove('flex')" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4">
+    <img id="photoModalImg" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl" />
+  </div>
+
+  <script>
+    // =========================================================================
+    // OPTIONAL MULTI-DEVICE CLOUD SYNC (Firebase v10/v11)
+    // -------------------------------------------------------------------------
+    // By default, TechLog runs in Zero-Setup Local Mode using localStorage
+    // (`techlog_jobs_v1`) so it works offline immediately with no configuration.
+    //
+    // To enable optional Google Sign-In & real-time Firestore cloud sync across
+    // devices:
+    //   1. Create a free Firebase project at https://console.firebase.google.com
+    //   2. Enable Authentication -> Sign-in method -> Google
+    //   3. Create a Cloud Firestore database and publish `firestore.rules`
+    //      from this bundle so each user can only access their own records at
+    //      `users/{uid}/techlog_jobs/{jobId}`.
+    //   4. Paste your project's web config values below.
+    //   5. Leave these fields empty ("") to keep Cloud Sync disabled.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB0FvEHQERoQ73O6SttRP1S_689xxkHTpQ",
+      authDomain: "work-record-2e206.firebaseapp.com",
+      projectId: "work-record-2e206",
+      storageBucket: "work-record-2e206.firebasestorage.app",
+      messagingSenderId: "454327501660",
+      appId: "1:454327501660:web:6a937ce6a262bf332f3799",
+      measurementId: "G-5MVHNG4XWN"
+    };
+
+    const FIREBASE_SDK_VERSION = "11.0.2";
+    const STORAGE_KEY = 'techlog_jobs_v1';
+    let jobs = [];
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    let selectedDateStr = toDateStr(new Date());
+    let formStatus = 'done';
+    let formPhotoData = '';
+    let revenueChartInstance = null;
+
+    // Optional Cloud Sync runtime state (inactive unless FIREBASE_CONFIG is set)
+    let cloudEnabled = false;
+    let cloudUser = null;
+    let cloudAuth = null;
+    let cloudDb = null;
+    let cloudApi = null;
+    let cloudUnsubscribe = null;
+
+    function isFirebaseConfigured() {
+      return Boolean(
+        FIREBASE_CONFIG &&
+        FIREBASE_CONFIG.apiKey &&
+        FIREBASE_CONFIG.authDomain &&
+        FIREBASE_CONFIG.projectId
+      );
+    }
+
+    function updateCloudUI(syncState = null) {
+      const wrap = document.getElementById('cloudAuthWrap');
+      const signInBtn = document.getElementById('btnCloudSignIn');
+      const signOutBtn = document.getElementById('btnCloudSignOut');
+      const subtitle = document.getElementById('headerSubtitle');
+      const badge = document.getElementById('syncModeBadge');
+      const headerBadge = document.getElementById('headerSyncBadge');
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+      if (!cloudEnabled) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        subtitle.textContent = 'Offline-Ready Service Tracker';
+        if (headerBadge) {
+          headerBadge.textContent = isOffline ? 'Offline' : 'Local';
+          headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none';
+        }
+        if (badge) {
+          badge.textContent = 'Local Storage';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        }
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      wrap.classList.add('flex');
+
+      if (cloudUser) {
+        signInBtn.classList.add('hidden');
+        signOutBtn.classList.remove('hidden');
+        subtitle.textContent = `Synced · ${cloudUser.displayName || cloudUser.email || 'Cloud'}`;
+        if (isOffline || syncState === 'offline') {
+          subtitle.textContent = 'Offline · Saving locally';
+          if (headerBadge) {
+            headerBadge.textContent = 'Offline';
+            headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 leading-none';
+          }
+          if (badge) {
+            badge.textContent = 'Offline (Local Fallback)';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+          }
+        } else {
+          if (headerBadge) {
+            headerBadge.textContent = 'Synced';
+            headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40 leading-none';
+          }
+          if (badge) {
+            badge.textContent = 'Cloud Sync Active';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          }
+        }
+      } else {
+        signInBtn.classList.remove('hidden');
+        signOutBtn.classList.add('hidden');
+        subtitle.textContent = isOffline ? 'Offline · Local Mode' : 'Local Mode (Sign in to sync)';
+        if (headerBadge) {
+          headerBadge.textContent = isOffline ? 'Offline' : 'Local';
+          headerBadge.className = isOffline
+            ? 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 leading-none'
+            : 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none';
+        }
+        if (badge) {
+          badge.textContent = 'Local · Cloud Ready';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700';
+        }
+      }
+    }
+
+    window.addEventListener('online', () => updateCloudUI());
+    window.addEventListener('offline', () => updateCloudUI('offline'));
+
+    async function initOptionalFirebase() {
+      if (!isFirebaseConfigured()) {
+        updateCloudUI();
+        return;
+      }
+      try {
+        const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import(`${base}/firebase-app.js`),
+          import(`${base}/firebase-auth.js`),
+          import(`${base}/firebase-firestore.js`)
+        ]);
+
+        const app = appMod.initializeApp(FIREBASE_CONFIG);
+        cloudAuth = authMod.getAuth(app);
+        cloudDb = fsMod.getFirestore(app);
+        cloudApi = { authMod, fsMod };
+        cloudEnabled = true;
+
+        authMod.onAuthStateChanged(cloudAuth, user => {
+          cloudUser = user || null;
+          updateCloudUI();
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
+          if (cloudUser) {
+            startCloudSync(cloudUser.uid);
+          }
+        });
+      } catch (err) {
+        console.warn('Optional Firebase sync unavailable; staying in local mode.', err);
+        cloudEnabled = false;
+        updateCloudUI();
+      }
+    }
+
+    function startCloudSync(uid) {
+      if (!cloudApi || !cloudDb || !uid) return;
+      const { collection, onSnapshot, setDoc, doc } = cloudApi.fsMod;
+      const colRef = collection(cloudDb, 'users', uid, 'techlog_jobs');
+      let initialSyncDone = false;
+
+      cloudUnsubscribe = onSnapshot(colRef, snapshot => {
+        const remoteJobs = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+        if (!initialSyncDone) {
+          initialSyncDone = true;
+          // Push any local-only jobs up on first sign-in so nothing is lost
+          const remoteIds = new Set(remoteJobs.map(j => j.id));
+          jobs.forEach(localJob => {
+            if (localJob && localJob.id && !remoteIds.has(localJob.id)) {
+              setDoc(doc(cloudDb, 'users', uid, 'techlog_jobs', localJob.id), localJob, { merge: true }).catch(() => {});
+            }
+          });
+          if (remoteJobs.length) {
+            jobs = remoteJobs;
+            saveJobs();
+          }
+        } else {
+          jobs = remoteJobs;
+          saveJobs();
+        }
+        renderCalendar();
+        if (!document.getElementById('tab-jobs').classList.contains('hidden')) { populateFilters(); renderJobsList(); }
+        if (!document.getElementById('tab-accounting').classList.contains('hidden')) { populateFilters(); renderAccounting(); }
+      }, err => {
+        console.warn('Firestore sync error:', err);
+        updateCloudUI('offline');
+      });
+    }
+
+    async function signInWithGoogle() {
+      if (!cloudEnabled || !cloudApi || !cloudAuth) return;
+      try {
+        const provider = new cloudApi.authMod.GoogleAuthProvider();
+        await cloudApi.authMod.signInWithPopup(cloudAuth, provider);
+      } catch (err) {
+        alert('Google Sign-In failed or was cancelled.');
+      }
+    }
+
+    async function signOutCloud() {
+      if (!cloudEnabled || !cloudApi || !cloudAuth) return;
+      try {
+        await cloudApi.authMod.signOut(cloudAuth);
+      } catch (err) {
+        console.warn('Sign-out error:', err);
+      }
+    }
+
+    function syncJobToCloud(record) {
+      if (!cloudEnabled || !cloudUser || !cloudApi || !cloudDb) return;
+      const { doc, setDoc } = cloudApi.fsMod;
+      setDoc(doc(cloudDb, 'users', cloudUser.uid, 'techlog_jobs', record.id), record, { merge: true })
+        .catch(err => console.warn('Cloud save failed (kept locally):', err));
+    }
+
+    function deleteJobFromCloud(id) {
+      if (!cloudEnabled || !cloudUser || !cloudApi || !cloudDb) return;
+      const { doc, deleteDoc } = cloudApi.fsMod;
+      deleteDoc(doc(cloudDb, 'users', cloudUser.uid, 'techlog_jobs', id))
+        .catch(err => console.warn('Cloud delete failed (removed locally):', err));
+    }
+
+    function toDateStr(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function seedSampleJobs() {
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = String(today.getMonth() + 1).padStart(2, '0');
+      const d = (offset) => toDateStr(new Date(y, today.getMonth(), today.getDate() + offset));
+      return [
+        { id: 'j1', date: d(0), time: '10:00', customer: 'Mr. Tan Wei Ming', phone: '012-3456789', address: '18 Jalan SS 15/4, Subang Jaya', service: 'Aircond Chemical Wash (2 units)', amount: 280, payment: 'DuitNow / QR', status: 'done', notes: 'Gas top-up included. 3-month warranty.', photo: '' },
+        { id: 'j2', date: d(0), time: '15:00', customer: 'Puan Aishah', phone: '019-8877665', address: 'No 7 Jalan Setia Dagang, Setia Alam', service: 'Plumbing — Kitchen Sink Leak', amount: 150, payment: 'Cash', status: 'scheduled', notes: 'Bring P-trap replacement.', photo: '' },
+        { id: 'j3', date: d(-2), time: '11:30', customer: 'Encik Razak', phone: '016-2233445', address: 'Block B-12-03 Residensi Pavilion, Bukit Jalil', service: 'Electrical — DB Box Trip Check', amount: 180, payment: 'Bank Transfer', status: 'done', notes: 'Replaced faulty ELCB switch.', photo: '' },
+        { id: 'j4', date: d(-5), time: '09:30', customer: 'Ms. Priya', phone: '017-5544332', address: '22 Jalan Bangsar Utama 3, Bangsar', service: 'Aircond Servicing & Cleaning', amount: 160, payment: 'DuitNow / QR', status: 'done', notes: 'Master bedroom unit.', photo: '' },
+        { id: 'j5', date: d(2), time: '14:00', customer: 'Mr. Lim Kah Heng', phone: '013-9988771', address: '45 Jalan Tun Dr Ismail, TTDI', service: 'Wiring — Install 2 Ceiling Fans', amount: 240, payment: 'Pending', status: 'scheduled', notes: 'Customer already bought fans.', photo: '' }
+      ];
+    }
+
+    function loadJobs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        jobs = raw ? JSON.parse(raw) : seedSampleJobs();
+        if (!raw) saveJobs();
+      } catch {
+        jobs = seedSampleJobs();
+      }
+    }
+
+    function saveJobs() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+    }
+
+    function switchTab(tab) {
+      ['calendar', 'jobs', 'accounting'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        btn.classList.toggle('text-blue-900', t === tab);
+        btn.classList.toggle('text-slate-400', t !== tab);
+      });
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'jobs') { populateFilters(); renderJobsList(); }
+      if (tab === 'accounting') { populateFilters(); renderAccounting(); }
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      document.getElementById('calendarMonthLabel').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayStr = toDateStr(new Date());
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div class="h-12"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayJobs = jobs.filter(j => j.date === dStr);
+        const schedCount = dayJobs.filter(j => j.status === 'scheduled').length;
+        const doneCount = dayJobs.filter(j => j.status === 'done').length;
+        const isSelected = dStr === selectedDateStr;
+        const isToday = dStr === todayStr;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => { selectedDateStr = dStr; renderCalendar(); };
+        btn.className = `h-12 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition border ${
+          isSelected ? 'bg-blue-900 text-white border-blue-900 shadow-sm' :
+          isToday ? 'bg-blue-50 text-blue-900 border-blue-300' :
+          'bg-white hover:bg-slate-50 text-slate-700 border-slate-100'
+        }`;
+        let dots = '';
+        if (schedCount || doneCount) {
+          dots = '<div class="flex gap-1 mt-0.5">';
+          if (schedCount) dots += `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-sky-300' : 'bg-blue-500'}"></span>`;
+          if (doneCount) dots += `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}"></span>`;
+          dots += '</div>';
+        }
+        btn.innerHTML = `<span>${day}</span>${dots}`;
+        grid.appendChild(btn);
+      }
+
+      renderDayPanel();
+    }
+
+    function renderDayPanel() {
+      const dayJobs = jobs.filter(j => j.date === selectedDateStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const total = dayJobs.filter(j => j.status === 'done').reduce((s, j) => s + Number(j.amount || 0), 0);
+      document.getElementById('selectedDayTitle').textContent = selectedDateStr;
+      document.getElementById('selectedDaySummary').textContent = `${dayJobs.length} job(s) · Done RM ${total.toFixed(2)}`;
+
+      const list = document.getElementById('dayJobsList');
+      if (!dayJobs.length) {
+        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No jobs scheduled on this day.</div>`;
+        return;
+      }
+      list.innerHTML = dayJobs.map(j => jobCardHTML(j)).join('');
+    }
+
+    function jobCardHTML(j) {
+      const isDone = j.status === 'done';
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.address)}`;
+      return `
+        <div class="border border-slate-200 rounded-2xl p-3 bg-white hover:border-slate-300 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${isDone ? 'DONE' : 'SCHEDULED'}</span>
+                <span class="text-[11px] font-medium text-slate-400">${j.date}${j.time ? ' · ' + j.time : ''}</span>
+              </div>
+              <h4 class="font-bold text-sm text-slate-800 mt-1 truncate">${escapeHtml(j.customer)}</h4>
+              <p class="text-xs text-slate-600">${escapeHtml(j.service)}</p>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] text-blue-700 hover:underline mt-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                ${escapeHtml(j.address)}
+              </a>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-bold text-sm ${isDone ? 'text-emerald-600' : 'text-slate-800'}">RM ${Number(j.amount || 0).toFixed(2)}</p>
+              <p class="text-[10px] text-slate-400">${escapeHtml(j.payment || 'Pending')}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 gap-2">
+            <div class="flex items-center gap-2">
+              ${j.photo ? `<button onclick="viewPhoto('${j.id}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">View Photo</button>` : ''}
+              ${j.phone ? `<a href="tel:${escapeHtml(j.phone)}" class="text-[11px] font-semibold text-slate-500 hover:text-blue-700">${escapeHtml(j.phone)}</a>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${!isDone ? `<button onclick="quickComplete('${j.id}')" class="text-[11px] font-bold bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg">Mark Done</button>` : ''}
+              <button onclick="openJobModal('${j.id}')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">Edit</button>
+              <button onclick="deleteJob('${j.id}')" class="text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg">Del</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function populateFilters() {
+      const months = [...new Set(jobs.map(j => j.date.slice(0, 7)))].sort().reverse();
+      const mf = document.getElementById('monthFilter');
+      const curM = mf.value;
+      mf.innerHTML = `<option value="all">All Months</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (months.includes(curM)) mf.value = curM;
+
+      const years = [...new Set([String(new Date().getFullYear()), ...jobs.map(j => j.date.slice(0, 4))])].sort().reverse();
+      const fy = document.getElementById('fyYearSelect');
+      const curY = fy.value;
+      fy.innerHTML = years.map(y => `<option value="${y}">FY ${y}</option>`).join('');
+      if (years.includes(curY)) fy.value = curY;
+    }
+
+    function renderJobsList() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const st = document.getElementById('statusFilter').value;
+      const mo = document.getElementById('monthFilter').value;
+
+      const filtered = jobs.filter(j => {
+        if (st !== 'all' && j.status !== st) return false;
+        if (mo !== 'all' && !j.date.startsWith(mo)) return false;
+        if (q && !`${j.customer} ${j.address} ${j.service} ${j.notes || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById('allJobsList');
+      container.innerHTML = filtered.length
+        ? filtered.map(j => jobCardHTML(j)).join('')
+        : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No matching service records found.</div>`;
+    }
+
+    function renderAccounting() {
+      const fy = document.getElementById('fyYearSelect').value || String(new Date().getFullYear());
+      const fyJobs = jobs.filter(j => j.date.startsWith(fy));
+      const doneJobs = fyJobs.filter(j => j.status === 'done');
+      const schedJobs = fyJobs.filter(j => j.status === 'scheduled');
+
+      const rev = doneJobs.reduce((s, j) => s + Number(j.amount || 0), 0);
+      const schedVal = schedJobs.reduce((s, j) => s + Number(j.amount || 0), 0);
+      const avg = doneJobs.length ? rev / doneJobs.length : 0;
+
+      document.getElementById('kpiRevenue').textContent = `RM ${rev.toFixed(2)}`;
+      document.getElementById('kpiDone').textContent = doneJobs.length;
+      document.getElementById('kpiScheduled').textContent = `RM ${schedVal.toFixed(2)}`;
+      document.getElementById('kpiAvg').textContent = `RM ${avg.toFixed(2)}`;
+
+      // Payment breakdown
+      const payMap = {};
+      doneJobs.forEach(j => {
+        const k = j.payment || 'Other';
+        payMap[k] = (payMap[k] || 0) + Number(j.amount || 0);
+      });
+      const pb = document.getElementById('paymentBreakdown');
+      const entries = Object.entries(payMap).sort((a, b) => b[1] - a[1]);
+      pb.innerHTML = entries.length ? entries.map(([k, v]) => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+          <span class="font-medium text-slate-700">${escapeHtml(k)}</span>
+          <span class="font-bold text-slate-900">RM ${v.toFixed(2)}</span>
+        </div>`).join('') : `<p class="text-xs text-slate-400">No completed payments yet for FY ${fy}.</p>`;
+
+      // Monthly bar chart
+      const monthly = Array(12).fill(0);
+      doneJobs.forEach(j => {
+        const idx = parseInt(j.date.slice(5, 7), 10) - 1;
+        if (idx >= 0 && idx < 12) monthly[idx] += Number(j.amount || 0);
+      });
+      const ctx = document.getElementById('revenueChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+      revenueChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+          datasets: [{ label: 'Revenue (RM)', data: monthly, backgroundColor: '#1e3a8a', borderRadius: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function openJobModal(id = null, presetDate = null) {
+      document.getElementById('jobForm').reset();
+      formPhotoData = '';
+      document.getElementById('photoPreviewWrap').classList.add('hidden');
+      if (id) {
+        const j = jobs.find(x => x.id === id);
+        if (!j) return;
+        document.getElementById('modalTitle').textContent = 'Edit Service Record';
+        document.getElementById('jobId').value = j.id;
+        document.getElementById('jobDate').value = j.date;
+        document.getElementById('jobTime').value = j.time || '';
+        document.getElementById('jobCustomer').value = j.customer;
+        document.getElementById('jobPhone').value = j.phone || '';
+        document.getElementById('jobAddress').value = j.address;
+        document.getElementById('jobService').value = j.service;
+        document.getElementById('jobAmount').value = j.amount;
+        document.getElementById('jobPayment').value = j.payment || 'DuitNow / QR';
+        document.getElementById('jobNotes').value = j.notes || '';
+        setFormStatus(j.status);
+        if (j.photo) {
+          formPhotoData = j.photo;
+          document.getElementById('photoPreview').src = j.photo;
+          document.getElementById('photoPreviewWrap').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('modalTitle').textContent = 'Quick Log Service';
+        document.getElementById('jobId').value = '';
+        document.getElementById('jobDate').value = presetDate || selectedDateStr || toDateStr(new Date());
+        document.getElementById('jobTime').value = '';
+        setFormStatus('done');
+      }
+      const m = document.getElementById('jobModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeJobModal() {
+      const m = document.getElementById('jobModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setFormStatus(st) {
+      formStatus = st;
+      document.getElementById('btnStatusScheduled').className = st === 'scheduled'
+        ? 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      document.getElementById('btnStatusDone').className = st === 'done'
+        ? 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm'
+        : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+    }
+
+    function pickService(tag) {
+      const el = document.getElementById('jobService');
+      if (!el.value.trim()) el.value = tag + ' — ';
+      else if (!el.value.includes(tag)) el.value += ', ' + tag;
+      el.focus();
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          formPhotoData = canvas.toDataURL('image/jpeg', 0.65);
+          document.getElementById('photoPreview').src = formPhotoData;
+          document.getElementById('photoPreviewWrap').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+      formPhotoData = '';
+      document.getElementById('jobPhotoInput').value = '';
+      document.getElementById('photoPreviewWrap').classList.add('hidden');
+    }
+
+    function viewPhoto(id) {
+      const j = jobs.find(x => x.id === id);
+      if (!j || !j.photo) return;
+      document.getElementById('photoModalImg').src = j.photo;
+      const pm = document.getElementById('photoModal');
+      pm.classList.remove('hidden');
+      pm.classList.add('flex');
+    }
+
+    function saveJob(event) {
+      event.preventDefault();
+      const id = document.getElementById('jobId').value || ('job_' + Date.now());
+      const record = {
+        id,
+        date: document.getElementById('jobDate').value,
+        time: document.getElementById('jobTime').value,
+        customer: document.getElementById('jobCustomer').value.trim(),
+        phone: document.getElementById('jobPhone').value.trim(),
+        address: document.getElementById('jobAddress').value.trim(),
+        service: document.getElementById('jobService').value.trim(),
+        amount: parseFloat(document.getElementById('jobAmount').value) || 0,
+        payment: document.getElementById('jobPayment').value,
+        status: formStatus,
+        notes: document.getElementById('jobNotes').value.trim(),
+        photo: formPhotoData
+      };
+      const idx = jobs.findIndex(x => x.id === id);
+      if (idx >= 0) jobs[idx] = record;
+      else jobs.push(record);
+
+      selectedDateStr = record.date;
+      saveJobs();
+      syncJobToCloud(record);
+      closeJobModal();
+      renderCalendar();
+      if (!document.getElementById('tab-jobs').classList.contains('hidden')) { populateFilters(); renderJobsList(); }
+      if (!document.getElementById('tab-accounting').classList.contains('hidden')) { populateFilters(); renderAccounting(); }
+    }
+
+    function quickComplete(id) {
+      openJobModal(id);
+      setFormStatus('done');
+    }
+
+    function deleteJob(id) {
+      if (!confirm('Delete this service record?')) return;
+      jobs = jobs.filter(j => j.id !== id);
+      saveJobs();
+      deleteJobFromCloud(id);
+      renderCalendar();
+      if (!document.getElementById('tab-jobs').classList.contains('hidden')) renderJobsList();
+      if (!document.getElementById('tab-accounting').classList.contains('hidden')) renderAccounting();
+    }
+
+    function clearSampleData() {
+      if (!confirm('Clear all current records (including the 5 sample jobs) and start fresh?\n\nTip: Export a JSON backup first if you have real jobs saved.')) return;
+      const previousIds = jobs.map(j => j.id);
+      jobs = [];
+      saveJobs();
+      previousIds.forEach(id => deleteJobFromCloud(id));
+      renderCalendar();
+      populateFilters();
+      renderJobsList();
+      renderAccounting();
+      alert('All records cleared. You can now log your own jobs.');
+    }
+
+    function csvEscape(value) {
+      return `"${String(value ?? '').replace(/"/g, '""')}"`;
+    }
+
+    function exportCSV() {
+      const fy = document.getElementById('fyYearSelect').value || String(new Date().getFullYear());
+      const rows = jobs.filter(j => j.date.startsWith(fy)).sort((a, b) => a.date.localeCompare(b.date));
+      const header = ['Date','Time','Status','Customer','Phone','Address','Service','Amount (RM)','Payment Method','Has Photo','Notes'];
+      const csvLines = [header.map(csvEscape).join(',')];
+      rows.forEach(j => {
+        const line = [
+          j.date, j.time || '', j.status, j.customer, j.phone || '', j.address,
+          j.service, Number(j.amount || 0).toFixed(2), j.payment || '', j.photo ? 'Yes' : 'No', j.notes || ''
+        ].map(csvEscape).join(',');
+        csvLines.push(line);
+      });
+      const csvContent = '\uFEFF' + csvLines.join('\n');
+      downloadBlob(csvContent, `TechLog_FY${fy}_Accounts.csv`, 'text/csv;charset=utf-8;');
+    }
+
+    function exportJSON() {
+      downloadBlob(JSON.stringify(jobs, null, 2), `TechLog_Backup_${toDateStr(new Date())}.json`, 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error('Invalid');
+          jobs = data;
+          saveJobs();
+          renderCalendar();
+          populateFilters();
+          renderAccounting();
+          alert('Backup restored successfully!');
+        } catch {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Register Service Worker for offline PWA support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    loadJobs();
+    renderCalendar();
+    initOptionalFirebase();
+  </script>
+</body>
+</html>

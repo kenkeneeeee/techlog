@@ -1,0 +1,19 @@
+{
+  "name": "TechLog — Field Repair Tracker",
+  "short_name": "TechLog",
+  "description": "Fast mobile-first service log, calendar, and FY-end accounting tracker for home-repair technicians.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
