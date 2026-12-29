@@ -1,4 +1,4 @@
-const CACHE_NAME = 'techlog-bundle-v2';
+const CACHE_NAME = 'techlog-bundle-v3';
 const ASSETS = [
   './',
   './index.html',

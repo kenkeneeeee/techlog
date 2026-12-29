@@ -32,26 +32,29 @@
         </div>
         <div>
           <div class="flex items-center gap-1.5">
-            <h1 class="font-bold text-base leading-tight">TechLog</h1>
+            <h1 id="headerTitle" class="font-bold text-base leading-tight">TechLog</h1>
             <span id="headerSyncBadge" class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none">Local</span>
           </div>
           <p class="text-[11px] text-blue-200 leading-tight" id="headerSubtitle">Offline-Ready Service Tracker</p>
         </div>
       </div>
-        <div class="flex items-center gap-2">
-          <div id="cloudAuthWrap" class="hidden items-center gap-1.5">
-            <button id="btnCloudSignIn" onclick="signInWithGoogle()" class="bg-blue-800 hover:bg-blue-700 border border-blue-600 text-white text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
-              Cloud Sign-In
-            </button>
-            <button id="btnCloudSignOut" onclick="signOutCloud()" class="hidden bg-blue-800 hover:bg-blue-700 border border-blue-600 text-blue-100 text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
-              Sign Out
-            </button>
-          </div>
-          <button onclick="openJobModal()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 whitespace-nowrap">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Log Job
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnLangToggle" type="button" onclick="toggleLanguage()" class="bg-blue-800 hover:bg-blue-700 border border-blue-600 text-white text-[11px] font-semibold px-2 py-2 rounded-xl transition whitespace-nowrap" aria-label="Switch language">
+          EN | 中文
+        </button>
+        <div id="cloudAuthWrap" class="hidden items-center gap-1.5">
+          <button id="btnCloudSignIn" onclick="signInWithGoogle()" class="bg-blue-800 hover:bg-blue-700 border border-blue-600 text-white text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
+            Cloud Sign-In
+          </button>
+          <button id="btnCloudSignOut" onclick="signOutCloud()" class="hidden bg-blue-800 hover:bg-blue-700 border border-blue-600 text-blue-100 text-[11px] font-semibold px-2.5 py-2 rounded-xl transition whitespace-nowrap">
+            Sign Out
           </button>
         </div>
+        <button id="btnLogJob" onclick="openJobModal()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white text-xs font-semibold px-3 py-2 rounded-xl shadow flex items-center gap-1 whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span id="btnLogJobLabel">Log Job</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -68,13 +71,13 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
-        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+        <div id="calendarWeekdays" class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
           <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
         </div>
         <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
         <div class="flex items-center gap-4 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500">
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Scheduled</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Completed</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> <span id="legendScheduled">Scheduled</span></span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> <span id="legendCompleted">Completed</span></span>
         </div>
       </div>
 
@@ -85,7 +88,7 @@
             <h3 class="font-bold text-sm text-slate-800" id="selectedDayTitle">Selected Day</h3>
             <p class="text-xs text-slate-500" id="selectedDaySummary"></p>
           </div>
-          <button onclick="openJobModal(null, selectedDateStr)" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg">
+          <button id="btnAddOnDay" onclick="openJobModal(null, selectedDateStr)" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg">
             + Add on this day
           </button>
         </div>
@@ -99,9 +102,9 @@
         <input id="searchInput" oninput="renderJobsList()" type="text" placeholder="Search customer, address, service..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         <div class="flex gap-2">
           <select id="statusFilter" onchange="renderJobsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
-            <option value="all">All Status</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="done">Completed</option>
+            <option value="all" id="optStatusAll">All Status</option>
+            <option value="scheduled" id="optStatusScheduled">Scheduled</option>
+            <option value="done" id="optStatusDone">Completed</option>
           </select>
           <select id="monthFilter" onchange="renderJobsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none">
             <option value="all">All Months</option>
@@ -115,59 +118,59 @@
     <section id="tab-accounting" class="hidden space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="font-bold text-sm text-slate-800">Financial Year Summary</h2>
-          <p class="text-xs text-slate-500">Export clean CSV for year-end accounting</p>
+          <h2 id="fySummaryTitle" class="font-bold text-sm text-slate-800">Financial Year Summary</h2>
+          <p id="fySummaryDesc" class="text-xs text-slate-500">Export clean CSV for year-end accounting</p>
         </div>
         <select id="fyYearSelect" onchange="renderAccounting()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-700"></select>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
-          <p class="text-[11px] font-medium text-slate-500">Completed Revenue</p>
+          <p id="kpiRevenueLabel" class="text-[11px] font-medium text-slate-500">Completed Revenue</p>
           <p id="kpiRevenue" class="text-lg font-bold text-emerald-600 mt-0.5">RM 0.00</p>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
-          <p class="text-[11px] font-medium text-slate-500">Jobs Done</p>
+          <p id="kpiDoneLabel" class="text-[11px] font-medium text-slate-500">Jobs Done</p>
           <p id="kpiDone" class="text-lg font-bold text-slate-800 mt-0.5">0</p>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
-          <p class="text-[11px] font-medium text-slate-500">Scheduled Value</p>
+          <p id="kpiScheduledLabel" class="text-[11px] font-medium text-slate-500">Scheduled Value</p>
           <p id="kpiScheduled" class="text-lg font-bold text-blue-600 mt-0.5">RM 0.00</p>
         </div>
         <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
-          <p class="text-[11px] font-medium text-slate-500">Avg / Job</p>
+          <p id="kpiAvgLabel" class="text-[11px] font-medium text-slate-500">Avg / Job</p>
           <p id="kpiAvg" class="text-lg font-bold text-slate-800 mt-0.5">RM 0.00</p>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-        <h3 class="font-bold text-sm text-slate-800 mb-3">Monthly Revenue (Completed Jobs)</h3>
+        <h3 id="monthlyRevenueTitle" class="font-bold text-sm text-slate-800 mb-3">Monthly Revenue (Completed Jobs)</h3>
         <div class="h-52">
           <canvas id="revenueChart"></canvas>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-        <h3 class="font-bold text-sm text-slate-800 mb-2.5">Payment Method Breakdown</h3>
+        <h3 id="paymentBreakdownTitle" class="font-bold text-sm text-slate-800 mb-2.5">Payment Method Breakdown</h3>
         <div id="paymentBreakdown" class="space-y-2 text-sm"></div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-bold text-sm text-slate-800">FY-End Export & Backup</h3>
+          <h3 id="exportSectionTitle" class="font-bold text-sm text-slate-800">FY-End Export & Backup</h3>
           <span id="syncModeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Local Storage</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Export CSV (Excel)</button>
-          <button onclick="exportJSON()" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Backup JSON</button>
+          <button id="btnExportCSV" onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Export CSV (Excel)</button>
+          <button id="btnBackupJSON" onclick="exportJSON()" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs py-2.5 px-3 rounded-xl transition">Backup JSON</button>
           <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-2.5 px-3 rounded-xl text-center cursor-pointer transition">
-            Restore JSON
+            <span id="btnRestoreJSON">Restore JSON</span>
             <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
           </label>
         </div>
         <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[11px] text-slate-500">New user? Wipe the 5 demo jobs and start fresh.</p>
-          <button type="button" onclick="clearSampleData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs py-2 px-3 rounded-xl transition">
+          <p id="clearSampleDesc" class="text-[11px] text-slate-500">New user? Wipe the 5 demo jobs and start fresh.</p>
+          <button id="btnClearSample" type="button" onclick="clearSampleData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs py-2 px-3 rounded-xl transition">
             Clear Sample Data
           </button>
         </div>
@@ -180,15 +183,15 @@
     <div class="max-w-3xl mx-auto grid grid-cols-3 text-xs font-semibold">
       <button onclick="switchTab('calendar')" id="nav-calendar" class="py-2.5 flex flex-col items-center gap-0.5 text-blue-900">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        Calendar
+        <span id="navCalendarLabel">Calendar</span>
       </button>
       <button onclick="switchTab('jobs')" id="nav-jobs" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
-        All Jobs
+        <span id="navJobsLabel">All Jobs</span>
       </button>
       <button onclick="switchTab('accounting')" id="nav-accounting" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 4 5-6"/></svg>
-        FY Accounts
+        <span id="navAccountingLabel">FY Accounts</span>
       </button>
     </div>
   </nav>
@@ -213,50 +216,50 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Date *</label>
+            <label id="lblDate" class="block text-[11px] font-semibold text-slate-500 mb-1">Date *</label>
             <input id="jobDate" type="date" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Time</label>
+            <label id="lblTime" class="block text-[11px] font-semibold text-slate-500 mb-1">Time</label>
             <input id="jobTime" type="time" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Customer Name *</label>
+            <label id="lblCustomer" class="block text-[11px] font-semibold text-slate-500 mb-1">Customer Name *</label>
             <input id="jobCustomer" type="text" required placeholder="e.g. Mr. Tan" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Phone</label>
+            <label id="lblPhone" class="block text-[11px] font-semibold text-slate-500 mb-1">Phone</label>
             <input id="jobPhone" type="tel" placeholder="012-3456789" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">House Address / Location *</label>
+          <label id="lblAddress" class="block text-[11px] font-semibold text-slate-500 mb-1">House Address / Location *</label>
           <input id="jobAddress" type="text" required placeholder="Street, Taman, Area (for Maps link)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Service Type *</label>
-          <div class="flex flex-wrap gap-1.5 mb-2">
-            <button type="button" onclick="pickService('Aircond')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Aircond</button>
-            <button type="button" onclick="pickService('Plumbing')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Plumbing</button>
-            <button type="button" onclick="pickService('Electrical')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Electrical</button>
-            <button type="button" onclick="pickService('Wiring')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Wiring</button>
-            <button type="button" onclick="pickService('Servicing')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Servicing</button>
+          <label id="lblService" class="block text-[11px] font-semibold text-slate-500 mb-1">Service Type *</label>
+          <div id="serviceTagRow" class="flex flex-wrap gap-1.5 mb-2">
+            <button type="button" data-service-tag="Aircond" onclick="pickService(this.textContent)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Aircond</button>
+            <button type="button" data-service-tag="Plumbing" onclick="pickService(this.textContent)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Plumbing</button>
+            <button type="button" data-service-tag="Electrical" onclick="pickService(this.textContent)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Electrical</button>
+            <button type="button" data-service-tag="Wiring" onclick="pickService(this.textContent)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Wiring</button>
+            <button type="button" data-service-tag="Servicing" onclick="pickService(this.textContent)" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-100 hover:text-blue-800 rounded-lg text-xs font-medium">Servicing</button>
           </div>
           <input id="jobService" type="text" required placeholder="Describe repair / parts replaced" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (RM) *</label>
+            <label id="lblAmount" class="block text-[11px] font-semibold text-slate-500 mb-1">Amount (RM) *</label>
             <input id="jobAmount" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Payment Method</label>
+            <label id="lblPayment" class="block text-[11px] font-semibold text-slate-500 mb-1">Payment Method</label>
             <select id="jobPayment" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
               <option value="DuitNow / QR">DuitNow / QR</option>
               <option value="Cash">Cash</option>
@@ -268,10 +271,10 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Proof Photo (Receipt / Completed Work)</label>
+          <label id="lblPhoto" class="block text-[11px] font-semibold text-slate-500 mb-1">Proof Photo (Receipt / Completed Work)</label>
           <div class="flex items-center gap-3">
             <label class="flex-1 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl py-3 px-3 text-center text-xs font-semibold text-slate-600 cursor-pointer transition">
-              Take Photo / Upload
+              <span id="btnPhotoUpload">Take Photo / Upload</span>
               <input id="jobPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden" />
             </label>
             <div id="photoPreviewWrap" class="hidden relative">
@@ -282,11 +285,11 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Notes</label>
+          <label id="lblNotes" class="block text-[11px] font-semibold text-slate-500 mb-1">Notes</label>
           <textarea id="jobNotes" rows="2" placeholder="Optional warranty / follow-up notes" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
         </div>
 
-        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow transition">
+        <button id="btnSaveJob" type="submit" class="w-full bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow transition">
           Save Service Record
         </button>
       </form>
@@ -327,6 +330,348 @@
 
     const FIREBASE_SDK_VERSION = "11.0.2";
     const STORAGE_KEY = 'techlog_jobs_v1';
+    const LANG_KEY = 'techlog_lang';
+
+    // =========================================================================
+    // BILINGUAL TRANSLATION DICTIONARY (EN / 中文)
+    // =========================================================================
+    const I18N = {
+      en: {
+        pageTitle: 'TechLog — Field Repair Tracker',
+        headerTitle: 'TechLog',
+        headerSubtitleLocal: 'Offline-Ready Service Tracker',
+        headerSubtitleCloudSignedOut: 'Local Mode (Sign in to sync)',
+        headerSubtitleOfflineLocal: 'Offline · Local Mode',
+        headerSubtitleOfflineSaving: 'Offline · Saving locally',
+        headerSubtitleSynced: 'Synced · {name}',
+        langToggle: 'EN | 中文',
+        logJob: 'Log Job',
+        cloudSignIn: 'Cloud Sign-In',
+        cloudSignOut: 'Sign Out',
+        badgeLocal: 'Local',
+        badgeSynced: 'Synced',
+        badgeOffline: 'Offline',
+        syncModeLocal: 'Local Storage',
+        syncModeCloudReady: 'Local · Cloud Ready',
+        syncModeCloudActive: 'Cloud Sync Active',
+        syncModeOffline: 'Offline (Local Fallback)',
+        navCalendar: 'Calendar',
+        navJobs: 'All Jobs',
+        navAccounting: 'FY Accounts',
+        weekdays: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+        monthsFull: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+        monthsShort: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        legendScheduled: 'Scheduled',
+        legendCompleted: 'Completed',
+        selectedDaySummary: '{count} job(s) · Done RM {total}',
+        addOnThisDay: '+ Add on this day',
+        noJobsOnDay: 'No jobs scheduled on this day.',
+        statusBadgeDone: 'DONE',
+        statusBadgeScheduled: 'SCHEDULED',
+        viewPhoto: 'View Photo',
+        markDone: 'Mark Done',
+        edit: 'Edit',
+        del: 'Del',
+        searchPlaceholder: 'Search customer, address, service...',
+        allStatus: 'All Status',
+        statusScheduled: 'Scheduled',
+        statusDone: 'Completed',
+        allMonths: 'All Months',
+        noMatchingRecords: 'No matching service records found.',
+        fySummaryTitle: 'Financial Year Summary',
+        fySummaryDesc: 'Export clean CSV for year-end accounting',
+        fyOption: 'FY {year}',
+        kpiRevenue: 'Completed Revenue',
+        kpiDone: 'Jobs Done',
+        kpiScheduled: 'Scheduled Value',
+        kpiAvg: 'Avg / Job',
+        monthlyRevenueTitle: 'Monthly Revenue (Completed Jobs)',
+        chartRevenueLabel: 'Revenue (RM)',
+        paymentBreakdownTitle: 'Payment Method Breakdown',
+        noPaymentsYet: 'No completed payments yet for FY {year}.',
+        exportSectionTitle: 'FY-End Export & Backup',
+        exportCSV: 'Export CSV (Excel)',
+        backupJSON: 'Backup JSON',
+        restoreJSON: 'Restore JSON',
+        clearSampleDesc: 'New user? Wipe the 5 demo jobs and start fresh.',
+        clearSampleBtn: 'Clear Sample Data',
+        modalTitleNew: 'Quick Log Service',
+        modalTitleEdit: 'Edit Service Record',
+        modalStatusScheduled: 'Scheduled',
+        modalStatusDone: 'Completed (Done)',
+        lblDate: 'Date *',
+        lblTime: 'Time',
+        lblCustomer: 'Customer Name *',
+        phCustomer: 'e.g. Mr. Tan',
+        lblPhone: 'Phone',
+        phPhone: '012-3456789',
+        lblAddress: 'House Address / Location *',
+        phAddress: 'Street, Taman, Area (for Maps link)',
+        lblService: 'Service Type *',
+        phService: 'Describe repair / parts replaced',
+        serviceTags: {
+          Aircond: 'Aircond',
+          Plumbing: 'Plumbing',
+          Electrical: 'Electrical',
+          Wiring: 'Wiring',
+          Servicing: 'Servicing'
+        },
+        lblAmount: 'Amount (RM) *',
+        lblPayment: 'Payment Method',
+        payments: {
+          'DuitNow / QR': 'DuitNow / QR',
+          'Cash': 'Cash',
+          'Bank Transfer': 'Bank Transfer',
+          'Card': 'Card',
+          'Pending': 'Pending',
+          'Other': 'Other'
+        },
+        lblPhoto: 'Proof Photo (Receipt / Completed Work)',
+        btnPhotoUpload: 'Take Photo / Upload',
+        lblNotes: 'Notes',
+        phNotes: 'Optional warranty / follow-up notes',
+        btnSaveJob: 'Save Service Record',
+        confirmDelete: 'Delete this service record?',
+        confirmClearSample: 'Clear all current records (including the 5 sample jobs) and start fresh?\n\nTip: Export a JSON backup first if you have real jobs saved.',
+        alertCleared: 'All records cleared. You can now log your own jobs.',
+        alertBackupRestored: 'Backup restored successfully!',
+        alertInvalidJSON: 'Invalid JSON backup file.',
+        alertGoogleSignInFail: 'Google Sign-In failed or was cancelled.',
+        csvHeader: ['Date','Time','Status','Customer','Phone','Address','Service','Amount (RM)','Payment Method','Has Photo','Notes'],
+        csvYes: 'Yes',
+        csvNo: 'No'
+      },
+      zh: {
+        pageTitle: 'TechLog — 维修记录助手',
+        headerTitle: 'TechLog',
+        headerSubtitleLocal: '离线可用维修记录工具',
+        headerSubtitleCloudSignedOut: '本地模式（登录可同步云端）',
+        headerSubtitleOfflineLocal: '离线 · 本地模式',
+        headerSubtitleOfflineSaving: '离线 · 已保存至本地',
+        headerSubtitleSynced: '已同步 · {name}',
+        langToggle: '中文 | EN',
+        logJob: '记一单',
+        cloudSignIn: '云端登录',
+        cloudSignOut: '退出',
+        badgeLocal: '本地',
+        badgeSynced: '已同步',
+        badgeOffline: '离线',
+        syncModeLocal: '本地存储',
+        syncModeCloudReady: '本地 · 云端就绪',
+        syncModeCloudActive: '云端同步已开启',
+        syncModeOffline: '离线（本地备份）',
+        navCalendar: '日历',
+        navJobs: '全部记录',
+        navAccounting: '年度账目',
+        weekdays: ['日','一','二','三','四','五','六'],
+        monthsFull: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+        monthsShort: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+        legendScheduled: '已预约',
+        legendCompleted: '已完成',
+        selectedDaySummary: '{count} 笔记录 · 已完成 RM {total}',
+        addOnThisDay: '+ 当天新增',
+        noJobsOnDay: '当天暂无预约或记录。',
+        statusBadgeDone: '已完成',
+        statusBadgeScheduled: '已预约',
+        viewPhoto: '查看照片',
+        markDone: '标记完成',
+        edit: '编辑',
+        del: '删除',
+        searchPlaceholder: '搜索客户、地址、维修项目...',
+        allStatus: '全部状态',
+        statusScheduled: '已预约',
+        statusDone: '已完成',
+        allMonths: '全部月份',
+        noMatchingRecords: '未找到匹配的维修记录。',
+        fySummaryTitle: '年度账目汇总',
+        fySummaryDesc: '导出整洁 CSV 方便年底做账',
+        fyOption: '{year} 年度',
+        kpiRevenue: '已完成收入',
+        kpiDone: '已完成单数',
+        kpiScheduled: '已预约金额',
+        kpiAvg: '平均每单',
+        monthlyRevenueTitle: '每月收入（已完成订单）',
+        chartRevenueLabel: '收入 (RM)',
+        paymentBreakdownTitle: '付款方式汇总',
+        noPaymentsYet: '{year} 年度暂无已完成收款。',
+        exportSectionTitle: '年底导出与备份',
+        exportCSV: '导出 CSV (Excel)',
+        backupJSON: '备份 JSON',
+        restoreJSON: '恢复 JSON',
+        clearSampleDesc: '新用户？清除 5 笔示例记录，从零开始。',
+        clearSampleBtn: '清除示例数据',
+        modalTitleNew: '快速记录服务',
+        modalTitleEdit: '编辑维修记录',
+        modalStatusScheduled: '已预约',
+        modalStatusDone: '已完成',
+        lblDate: '日期 *',
+        lblTime: '时间',
+        lblCustomer: '客户姓名 *',
+        phCustomer: '例如：陈先生',
+        lblPhone: '电话',
+        phPhone: '012-3456789',
+        lblAddress: '地址 / 地点 *',
+        phAddress: '街道、花园、地区（用于地图导航）',
+        lblService: '服务类型 *',
+        phService: '描述维修内容 / 更换配件',
+        serviceTags: {
+          Aircond: '空调',
+          Plumbing: '水喉',
+          Electrical: '电路',
+          Wiring: '拉电',
+          Servicing: '保养'
+        },
+        lblAmount: '金额 (RM) *',
+        lblPayment: '付款方式',
+        payments: {
+          'DuitNow / QR': 'DuitNow / 二维码',
+          'Cash': '现金',
+          'Bank Transfer': '银行转账',
+          'Card': '刷卡',
+          'Pending': '待付款',
+          'Other': '其他'
+        },
+        lblPhoto: '证明照片（收据 / 完工照）',
+        btnPhotoUpload: '拍照 / 上传照片',
+        lblNotes: '备注',
+        phNotes: '可选：保修期 / 跟进备注',
+        btnSaveJob: '保存维修记录',
+        confirmDelete: '确定删除这条维修记录吗？',
+        confirmClearSample: '确定清除所有现有记录（包含 5 笔示例数据）并从零开始吗？\n\n提示：如有真实记录，请先导出 JSON 备份。',
+        alertCleared: '所有记录已清除，现在可以开始记录您的订单。',
+        alertBackupRestored: '备份已成功恢复！',
+        alertInvalidJSON: '无效的 JSON 备份文件。',
+        alertGoogleSignInFail: 'Google 登录失败或已取消。',
+        csvHeader: ['Date','Time','Status','Customer','Phone','Address','Service','Amount (RM)','Payment Method','Has Photo','Notes'],
+        csvYes: 'Yes',
+        csvNo: 'No'
+      }
+    };
+
+    let currentLang = (function () {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        return saved === 'zh' ? 'zh' : 'en';
+      } catch {
+        return 'en';
+      }
+    })();
+
+    function t(key, vars = null) {
+      const dict = I18N[currentLang] || I18N.en;
+      let val = dict[key] ?? I18N.en[key] ?? key;
+      if (vars && typeof val === 'string') {
+        Object.entries(vars).forEach(([k, v]) => {
+          val = val.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+        });
+      }
+      return val;
+    }
+
+    function tPayment(method) {
+      const key = method || 'Pending';
+      const dict = I18N[currentLang] || I18N.en;
+      return (dict.payments && dict.payments[key]) || key;
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'zh' : 'en';
+      try {
+        localStorage.setItem(LANG_KEY, currentLang);
+      } catch {}
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const dict = I18N[currentLang] || I18N.en;
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-Hans' : 'en';
+      document.title = dict.pageTitle;
+
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const setPlaceholder = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.placeholder = text;
+      };
+
+      setText('headerTitle', dict.headerTitle);
+      setText('btnLangToggle', dict.langToggle);
+      setText('btnCloudSignIn', dict.cloudSignIn);
+      setText('btnCloudSignOut', dict.cloudSignOut);
+      setText('btnLogJobLabel', dict.logJob);
+
+      const wk = document.getElementById('calendarWeekdays');
+      if (wk) wk.innerHTML = dict.weekdays.map(w => `<div>${w}</div>`).join('');
+      setText('legendScheduled', dict.legendScheduled);
+      setText('legendCompleted', dict.legendCompleted);
+      setText('btnAddOnDay', dict.addOnThisDay);
+
+      setPlaceholder('searchInput', dict.searchPlaceholder);
+      setText('optStatusAll', dict.allStatus);
+      setText('optStatusScheduled', dict.statusScheduled);
+      setText('optStatusDone', dict.statusDone);
+
+      setText('fySummaryTitle', dict.fySummaryTitle);
+      setText('fySummaryDesc', dict.fySummaryDesc);
+      setText('kpiRevenueLabel', dict.kpiRevenue);
+      setText('kpiDoneLabel', dict.kpiDone);
+      setText('kpiScheduledLabel', dict.kpiScheduled);
+      setText('kpiAvgLabel', dict.kpiAvg);
+      setText('monthlyRevenueTitle', dict.monthlyRevenueTitle);
+      setText('paymentBreakdownTitle', dict.paymentBreakdownTitle);
+      setText('exportSectionTitle', dict.exportSectionTitle);
+      setText('btnExportCSV', dict.exportCSV);
+      setText('btnBackupJSON', dict.backupJSON);
+      setText('btnRestoreJSON', dict.restoreJSON);
+      setText('clearSampleDesc', dict.clearSampleDesc);
+      setText('btnClearSample', dict.clearSampleBtn);
+
+      setText('navCalendarLabel', dict.navCalendar);
+      setText('navJobsLabel', dict.navJobs);
+      setText('navAccountingLabel', dict.navAccounting);
+
+      // Modal labels
+      const isEditing = Boolean(document.getElementById('jobId')?.value);
+      setText('modalTitle', isEditing ? dict.modalTitleEdit : dict.modalTitleNew);
+      setText('btnStatusScheduled', dict.modalStatusScheduled);
+      setText('btnStatusDone', dict.modalStatusDone);
+      setText('lblDate', dict.lblDate);
+      setText('lblTime', dict.lblTime);
+      setText('lblCustomer', dict.lblCustomer);
+      setPlaceholder('jobCustomer', dict.phCustomer);
+      setText('lblPhone', dict.lblPhone);
+      setPlaceholder('jobPhone', dict.phPhone);
+      setText('lblAddress', dict.lblAddress);
+      setPlaceholder('jobAddress', dict.phAddress);
+      setText('lblService', dict.lblService);
+      setPlaceholder('jobService', dict.phService);
+      document.querySelectorAll('[data-service-tag]').forEach(btn => {
+        const key = btn.getAttribute('data-service-tag');
+        if (dict.serviceTags[key]) btn.textContent = dict.serviceTags[key];
+      });
+      setText('lblAmount', dict.lblAmount);
+      setText('lblPayment', dict.lblPayment);
+      const paySelect = document.getElementById('jobPayment');
+      if (paySelect) {
+        Array.from(paySelect.options).forEach(opt => {
+          opt.textContent = tPayment(opt.value);
+        });
+      }
+      setText('lblPhoto', dict.lblPhoto);
+      setText('btnPhotoUpload', dict.btnPhotoUpload);
+      setText('lblNotes', dict.lblNotes);
+      setPlaceholder('jobNotes', dict.phNotes);
+      setText('btnSaveJob', dict.btnSaveJob);
+
+      updateCloudUI();
+      populateFilters();
+      renderCalendar();
+      if (!document.getElementById('tab-jobs').classList.contains('hidden')) renderJobsList();
+      if (!document.getElementById('tab-accounting').classList.contains('hidden')) renderAccounting();
+    }
+
     let jobs = [];
     let currentYear = new Date().getFullYear();
     let currentMonth = new Date().getMonth();
@@ -364,13 +709,13 @@
       if (!cloudEnabled) {
         wrap.classList.add('hidden');
         wrap.classList.remove('flex');
-        subtitle.textContent = 'Offline-Ready Service Tracker';
+        subtitle.textContent = t('headerSubtitleLocal');
         if (headerBadge) {
-          headerBadge.textContent = isOffline ? 'Offline' : 'Local';
+          headerBadge.textContent = isOffline ? t('badgeOffline') : t('badgeLocal');
           headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none';
         }
         if (badge) {
-          badge.textContent = 'Local Storage';
+          badge.textContent = t('syncModeLocal');
           badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
         }
         return;
@@ -382,39 +727,39 @@
       if (cloudUser) {
         signInBtn.classList.add('hidden');
         signOutBtn.classList.remove('hidden');
-        subtitle.textContent = `Synced · ${cloudUser.displayName || cloudUser.email || 'Cloud'}`;
+        subtitle.textContent = t('headerSubtitleSynced', { name: cloudUser.displayName || cloudUser.email || 'Cloud' });
         if (isOffline || syncState === 'offline') {
-          subtitle.textContent = 'Offline · Saving locally';
+          subtitle.textContent = t('headerSubtitleOfflineSaving');
           if (headerBadge) {
-            headerBadge.textContent = 'Offline';
+            headerBadge.textContent = t('badgeOffline');
             headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 leading-none';
           }
           if (badge) {
-            badge.textContent = 'Offline (Local Fallback)';
+            badge.textContent = t('syncModeOffline');
             badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
           }
         } else {
           if (headerBadge) {
-            headerBadge.textContent = 'Synced';
+            headerBadge.textContent = t('badgeSynced');
             headerBadge.className = 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40 leading-none';
           }
           if (badge) {
-            badge.textContent = 'Cloud Sync Active';
+            badge.textContent = t('syncModeCloudActive');
             badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
           }
         }
       } else {
         signInBtn.classList.remove('hidden');
         signOutBtn.classList.add('hidden');
-        subtitle.textContent = isOffline ? 'Offline · Local Mode' : 'Local Mode (Sign in to sync)';
+        subtitle.textContent = isOffline ? t('headerSubtitleOfflineLocal') : t('headerSubtitleCloudSignedOut');
         if (headerBadge) {
-          headerBadge.textContent = isOffline ? 'Offline' : 'Local';
+          headerBadge.textContent = isOffline ? t('badgeOffline') : t('badgeLocal');
           headerBadge.className = isOffline
             ? 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 leading-none'
             : 'text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-800/90 text-blue-200 border border-blue-700 leading-none';
         }
         if (badge) {
-          badge.textContent = 'Local · Cloud Ready';
+          badge.textContent = t('syncModeCloudReady');
           badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700';
         }
       }
@@ -500,7 +845,7 @@
         const provider = new cloudApi.authMod.GoogleAuthProvider();
         await cloudApi.authMod.signInWithPopup(cloudAuth, provider);
       } catch (err) {
-        alert('Google Sign-In failed or was cancelled.');
+        alert(t('alertGoogleSignInFail'));
       }
     }
 
@@ -579,8 +924,10 @@
     }
 
     function renderCalendar() {
-      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-      document.getElementById('calendarMonthLabel').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      const monthNames = t('monthsFull');
+      document.getElementById('calendarMonthLabel').textContent = currentLang === 'zh'
+        ? `${currentYear}年 ${monthNames[currentMonth]}`
+        : `${monthNames[currentMonth]} ${currentYear}`;
       const grid = document.getElementById('calendarGrid');
       grid.innerHTML = '';
 
@@ -626,11 +973,11 @@
       const dayJobs = jobs.filter(j => j.date === selectedDateStr).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const total = dayJobs.filter(j => j.status === 'done').reduce((s, j) => s + Number(j.amount || 0), 0);
       document.getElementById('selectedDayTitle').textContent = selectedDateStr;
-      document.getElementById('selectedDaySummary').textContent = `${dayJobs.length} job(s) · Done RM ${total.toFixed(2)}`;
+      document.getElementById('selectedDaySummary').textContent = t('selectedDaySummary', { count: dayJobs.length, total: total.toFixed(2) });
 
       const list = document.getElementById('dayJobsList');
       if (!dayJobs.length) {
-        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No jobs scheduled on this day.</div>`;
+        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">${escapeHtml(t('noJobsOnDay'))}</div>`;
         return;
       }
       list.innerHTML = dayJobs.map(j => jobCardHTML(j)).join('');
@@ -644,7 +991,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${isDone ? 'DONE' : 'SCHEDULED'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(isDone ? t('statusBadgeDone') : t('statusBadgeScheduled'))}</span>
                 <span class="text-[11px] font-medium text-slate-400">${j.date}${j.time ? ' · ' + j.time : ''}</span>
               </div>
               <h4 class="font-bold text-sm text-slate-800 mt-1 truncate">${escapeHtml(j.customer)}</h4>
@@ -656,18 +1003,18 @@
             </div>
             <div class="text-right shrink-0">
               <p class="font-bold text-sm ${isDone ? 'text-emerald-600' : 'text-slate-800'}">RM ${Number(j.amount || 0).toFixed(2)}</p>
-              <p class="text-[10px] text-slate-400">${escapeHtml(j.payment || 'Pending')}</p>
+              <p class="text-[10px] text-slate-400">${escapeHtml(tPayment(j.payment))}</p>
             </div>
           </div>
           <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 gap-2">
             <div class="flex items-center gap-2">
-              ${j.photo ? `<button onclick="viewPhoto('${j.id}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">View Photo</button>` : ''}
+              ${j.photo ? `<button onclick="viewPhoto('${j.id}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">${escapeHtml(t('viewPhoto'))}</button>` : ''}
               ${j.phone ? `<a href="tel:${escapeHtml(j.phone)}" class="text-[11px] font-semibold text-slate-500 hover:text-blue-700">${escapeHtml(j.phone)}</a>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              ${!isDone ? `<button onclick="quickComplete('${j.id}')" class="text-[11px] font-bold bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg">Mark Done</button>` : ''}
-              <button onclick="openJobModal('${j.id}')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">Edit</button>
-              <button onclick="deleteJob('${j.id}')" class="text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg">Del</button>
+              ${!isDone ? `<button onclick="quickComplete('${j.id}')" class="text-[11px] font-bold bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1 rounded-lg">${escapeHtml(t('markDone'))}</button>` : ''}
+              <button onclick="openJobModal('${j.id}')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg">${escapeHtml(t('edit'))}</button>
+              <button onclick="deleteJob('${j.id}')" class="text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg">${escapeHtml(t('del'))}</button>
             </div>
           </div>
         </div>`;
@@ -681,13 +1028,13 @@
       const months = [...new Set(jobs.map(j => j.date.slice(0, 7)))].sort().reverse();
       const mf = document.getElementById('monthFilter');
       const curM = mf.value;
-      mf.innerHTML = `<option value="all">All Months</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+      mf.innerHTML = `<option value="all">${escapeHtml(t('allMonths'))}</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
       if (months.includes(curM)) mf.value = curM;
 
       const years = [...new Set([String(new Date().getFullYear()), ...jobs.map(j => j.date.slice(0, 4))])].sort().reverse();
       const fy = document.getElementById('fyYearSelect');
       const curY = fy.value;
-      fy.innerHTML = years.map(y => `<option value="${y}">FY ${y}</option>`).join('');
+      fy.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(t('fyOption', { year: y }))}</option>`).join('');
       if (years.includes(curY)) fy.value = curY;
     }
 
@@ -706,7 +1053,7 @@
       const container = document.getElementById('allJobsList');
       container.innerHTML = filtered.length
         ? filtered.map(j => jobCardHTML(j)).join('')
-        : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No matching service records found.</div>`;
+        : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">${escapeHtml(t('noMatchingRecords'))}</div>`;
     }
 
     function renderAccounting() {
@@ -734,9 +1081,9 @@
       const entries = Object.entries(payMap).sort((a, b) => b[1] - a[1]);
       pb.innerHTML = entries.length ? entries.map(([k, v]) => `
         <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
-          <span class="font-medium text-slate-700">${escapeHtml(k)}</span>
+          <span class="font-medium text-slate-700">${escapeHtml(tPayment(k))}</span>
           <span class="font-bold text-slate-900">RM ${v.toFixed(2)}</span>
-        </div>`).join('') : `<p class="text-xs text-slate-400">No completed payments yet for FY ${fy}.</p>`;
+        </div>`).join('') : `<p class="text-xs text-slate-400">${escapeHtml(t('noPaymentsYet', { year: fy }))}</p>`;
 
       // Monthly bar chart
       const monthly = Array(12).fill(0);
@@ -749,8 +1096,8 @@
       revenueChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-          datasets: [{ label: 'Revenue (RM)', data: monthly, backgroundColor: '#1e3a8a', borderRadius: 6 }]
+          labels: t('monthsShort'),
+          datasets: [{ label: t('chartRevenueLabel'), data: monthly, backgroundColor: '#1e3a8a', borderRadius: 6 }]
         },
         options: {
           responsive: true,
@@ -768,7 +1115,7 @@
       if (id) {
         const j = jobs.find(x => x.id === id);
         if (!j) return;
-        document.getElementById('modalTitle').textContent = 'Edit Service Record';
+        document.getElementById('modalTitle').textContent = t('modalTitleEdit');
         document.getElementById('jobId').value = j.id;
         document.getElementById('jobDate').value = j.date;
         document.getElementById('jobTime').value = j.time || '';
@@ -786,7 +1133,7 @@
           document.getElementById('photoPreviewWrap').classList.remove('hidden');
         }
       } else {
-        document.getElementById('modalTitle').textContent = 'Quick Log Service';
+        document.getElementById('modalTitle').textContent = t('modalTitleNew');
         document.getElementById('jobId').value = '';
         document.getElementById('jobDate').value = presetDate || selectedDateStr || toDateStr(new Date());
         document.getElementById('jobTime').value = '';
@@ -893,7 +1240,7 @@
     }
 
     function deleteJob(id) {
-      if (!confirm('Delete this service record?')) return;
+      if (!confirm(t('confirmDelete'))) return;
       jobs = jobs.filter(j => j.id !== id);
       saveJobs();
       deleteJobFromCloud(id);
@@ -903,7 +1250,7 @@
     }
 
     function clearSampleData() {
-      if (!confirm('Clear all current records (including the 5 sample jobs) and start fresh?\n\nTip: Export a JSON backup first if you have real jobs saved.')) return;
+      if (!confirm(t('confirmClearSample'))) return;
       const previousIds = jobs.map(j => j.id);
       jobs = [];
       saveJobs();
@@ -912,7 +1259,7 @@
       populateFilters();
       renderJobsList();
       renderAccounting();
-      alert('All records cleared. You can now log your own jobs.');
+      alert(t('alertCleared'));
     }
 
     function csvEscape(value) {
@@ -952,9 +1299,9 @@
           renderCalendar();
           populateFilters();
           renderAccounting();
-          alert('Backup restored successfully!');
+          alert(t('alertBackupRestored'));
         } catch {
-          alert('Invalid JSON backup file.');
+          alert(t('alertInvalidJSON'));
         }
       };
       reader.readAsText(file);
@@ -978,7 +1325,7 @@
     }
 
     loadJobs();
-    renderCalendar();
+    applyLanguage();
     initOptionalFirebase();
   </script>
 </body>
